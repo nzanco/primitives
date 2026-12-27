@@ -485,6 +485,111 @@ describe('Toast.Root', () => {
     expect(toast).toHaveAttribute('data-swipe', 'cancel');
   });
 
+  it('closes on the first tap after a canceled touch swipe', () => {
+    const onOpenChange = vi.fn();
+
+    render(
+      <Toast.Provider swipeThreshold={50}>
+        <Toast.Root open duration={Infinity} data-testid="toast" onOpenChange={onOpenChange}>
+          <Toast.Title>Title</Toast.Title>
+          <Toast.Close>Close</Toast.Close>
+        </Toast.Root>
+        <Toast.Viewport />
+      </Toast.Provider>,
+    );
+
+    const toast = screen.getByTestId('toast');
+    const close = screen.getByText('Close');
+    toast.setPointerCapture = vi.fn();
+    toast.hasPointerCapture = vi.fn(() => true);
+    toast.releasePointerCapture = vi.fn();
+
+    fireEvent.pointerDown(toast, { button: 0, clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(toast, {
+      clientX: 25,
+      clientY: 0,
+      pointerId: 1,
+      pointerType: 'touch',
+    });
+    fireEvent.pointerUp(toast, { pointerId: 1, pointerType: 'touch' });
+
+    close.setPointerCapture = vi.fn();
+    close.hasPointerCapture = vi.fn(() => false);
+    close.addEventListener('pointerdown', (event) => event.stopPropagation());
+    fireEvent.pointerDown(close, { button: 0, clientX: 0, clientY: 0, pointerId: 2 });
+    fireEvent.pointerUp(close, { pointerId: 2, pointerType: 'touch' });
+    fireEvent.click(close);
+
+    expect(onOpenChange).toHaveBeenCalledOnce();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('closes on the first key press after a canceled touch swipe', () => {
+    const onOpenChange = vi.fn();
+
+    render(
+      <Toast.Provider swipeThreshold={50}>
+        <Toast.Root open duration={Infinity} data-testid="toast" onOpenChange={onOpenChange}>
+          <Toast.Title>Title</Toast.Title>
+          <Toast.Close>Close</Toast.Close>
+        </Toast.Root>
+        <Toast.Viewport />
+      </Toast.Provider>,
+    );
+
+    const toast = screen.getByTestId('toast');
+    const close = screen.getByText('Close');
+    toast.setPointerCapture = vi.fn();
+    toast.hasPointerCapture = vi.fn(() => true);
+    toast.releasePointerCapture = vi.fn();
+
+    fireEvent.pointerDown(toast, { button: 0, clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(toast, {
+      clientX: 25,
+      clientY: 0,
+      pointerId: 1,
+      pointerType: 'touch',
+    });
+    fireEvent.pointerUp(toast, { pointerId: 1, pointerType: 'touch' });
+
+    fireEvent.keyDown(close, { key: 'Enter' });
+    fireEvent.click(close);
+
+    expect(onOpenChange).toHaveBeenCalledOnce();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('ignores the click that belongs to a canceled mouse swipe', () => {
+    const onOpenChange = vi.fn();
+
+    render(
+      <Toast.Provider swipeThreshold={50}>
+        <Toast.Root open duration={Infinity} data-testid="toast" onOpenChange={onOpenChange}>
+          <Toast.Title>Title</Toast.Title>
+          <Toast.Close>Close</Toast.Close>
+        </Toast.Root>
+        <Toast.Viewport />
+      </Toast.Provider>,
+    );
+
+    const close = screen.getByText('Close');
+    close.setPointerCapture = vi.fn();
+    close.hasPointerCapture = vi.fn(() => true);
+    close.releasePointerCapture = vi.fn();
+
+    fireEvent.pointerDown(close, { button: 0, clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(close, {
+      clientX: 25,
+      clientY: 0,
+      pointerId: 1,
+      pointerType: 'mouse',
+    });
+    fireEvent.pointerUp(close, { pointerId: 1, pointerType: 'mouse' });
+    fireEvent.click(close);
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it('spreads props it does not consume onto the element it renders', () => {
     const ref = React.createRef<HTMLLIElement>();
     const onClick = vi.fn();

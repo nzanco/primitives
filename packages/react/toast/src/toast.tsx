@@ -760,12 +760,21 @@ const ToastImpl = /* @__PURE__ */ React.forwardRef<ToastImplElement, ToastImplPr
                     if (delta) {
                       handleSwipeEnd(event, delta);
                       // Prevent click event from triggering on items within the toast when
-                      // pointer up is part of a swipe gesture
-                      event.currentTarget.addEventListener(
-                        'click',
-                        (event) => event.preventDefault(),
-                        { once: true },
-                      );
+                      // pointer up is part of a swipe gesture. Touch swipes don't always raise a
+                      // click, so stop waiting for one once the next interaction starts.
+                      const toast = event.currentTarget;
+                      const handleClick = (event: MouseEvent) => {
+                        event.preventDefault();
+                        stopWaitingForClick();
+                      };
+                      const stopWaitingForClick = () => {
+                        toast.removeEventListener('click', handleClick);
+                        toast.removeEventListener('pointerdown', stopWaitingForClick, true);
+                        toast.removeEventListener('keydown', stopWaitingForClick, true);
+                      };
+                      toast.addEventListener('click', handleClick);
+                      toast.addEventListener('pointerdown', stopWaitingForClick, true);
+                      toast.addEventListener('keydown', stopWaitingForClick, true);
                     }
                   })}
                   onPointerCancel={composeEventHandlers(props.onPointerCancel, (event) => {
